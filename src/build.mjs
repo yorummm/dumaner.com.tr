@@ -207,7 +207,7 @@ function head(t, path, extra = '') {
 <html lang="${t.htmlLang}" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="facebook-domain-verification" content="dtzyr6mesadbwd6tev6z8t35oms02" />
+<meta name="facebook-domain-verification" content="dtzyr6mesadbwd6t6ev6z8t35oms02" />
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(t.title)}</title>
 <meta name="description" content="${esc(t.description)}">
