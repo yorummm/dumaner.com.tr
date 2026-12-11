@@ -477,7 +477,7 @@ const OSP = {
   description:
     'Servis kaydı, tikli parça listesi, stok, müşteri ve araç, tedarikçi cari, kasa ve raporlar tek programda. Windows için, internetsiz çalışır. Çok yakında.',
   lead: 'Servis kaydından stoğa, müşteriden kasaya kadar atölyenin bütün işi tek programda. İnternet olmadan çalışır, dizüstü bilgisayarın ekranına sığar.',
-  facts: ['Windows 10 / 11', 'İnternetsiz çalışır', 'Tamamen Türkçe', 'Bulut yedeği isteğe bağlı'],
+  facts: ['14 gün ücretsiz deneme', 'Windows 10 / 11', 'İnternetsiz çalışır', 'Tamamen Türkçe', 'Bulut yedeği isteğe bağlı'],
   rows: [
     [
       'servis',
@@ -508,8 +508,8 @@ const OSP = {
   ],
   soon: [
     ['Fiyat', 'Çok yakında'],
+    ['14 gün ücretsiz deneme', 'Çok yakında'],
     ['İndirme ve kurulum', 'Çok yakında'],
-    ['Destek', 'Çok yakında'],
   ],
 };
 
@@ -560,7 +560,7 @@ function otoServisPage() {
 
 <section class="block" id="fiyat"><div class="wrap">
 <h2>Fiyat ve indirme</h2>
-<p class="intro">Program son denemelerden geçiyor. Fiyat, indirme bağlantısı ve kurulum bilgileri burada duyurulacak.</p>
+<p class="intro">Program son denemelerden geçiyor. İndirip 14 gün ücretsiz deneyebileceksiniz; fiyat, indirme bağlantısı ve kurulum bilgileri burada duyurulacak.</p>
 <ul class="soon-list">${o.soon.map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join('')}</ul>
 </div></section>
 
