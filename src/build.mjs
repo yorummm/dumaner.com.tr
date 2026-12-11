@@ -94,11 +94,14 @@ const T = {
       ['Namaz vakitleri', 'Cihazda hesaplanır; Türkiye’de Diyanet yöntemi'],
     ],
     appsTitle: 'Uygulamalar',
-    appsIntro: 'İlki App Store’da, yenileri arkasından gelecek.',
+    appsIntro: 'İlki App Store’da. İkincisi oto servisler için bir masaüstü program.',
     appDesc:
       'Namaz vakitleri, Kur’an, hadis, dua, Namaz Rehberi ve Zikirmatik; ruh hâline göre öneriler sunan sohbetle birlikte.',
     appStatus: 'App Store’da · Google Play’de yakında',
     links: { support: 'Destek', privacy: 'Gizlilik', terms: 'Kullanım şartları', deleteData: 'Veri silme' },
+    ospStatus: 'Masaüstü versiyon · Windows · Çok yakında',
+    ospDesc: 'Oto servisler için yönetim programı: servis kaydı, parça ve stok, müşteri ve araç, tedarikçi, kasa ve raporlar.',
+    ospMore: 'Tanıtımı gör →',
     nextTitle: 'Sıradaki uygulama',
     nextText: 'Üzerinde çalışıyorum. Hazır olduğunda ilk burada duyacaksın.',
     aboutTitle: 'Hakkımda',
@@ -182,10 +185,13 @@ const T = {
       ['Prayer times', 'Calculated on the device with your region’s method'],
     ],
     appsTitle: 'Apps',
-    appsIntro: 'The first is on the App Store, more will follow.',
+    appsIntro: 'The first is on the App Store. The second is a desktop program for auto-service workshops.',
     appDesc: 'Prayer times, Quran, hadith, dua, a Prayer Guide and a Dhikr Counter, with a chat that suggests verses for how you feel.',
     appStatus: 'On the App Store · coming soon to Google Play',
     links: { support: 'Support', privacy: 'Privacy', terms: 'Terms', deleteData: 'Data deletion' },
+    ospStatus: 'Desktop version · Windows · Coming soon',
+    ospDesc: 'A management program for auto-service workshops in Türkiye: service records, parts and stock, customers and vehicles, suppliers, cash and reports. In Turkish.',
+    ospMore: 'See the overview (Turkish) →',
     nextTitle: 'The next app',
     nextText: 'I am working on it. You will hear about it here first.',
     aboutTitle: 'About',
@@ -306,7 +312,7 @@ ${shot(lang, '2-chat', t.steps[3][0])}
 <div class="apps">
 <article class="app-card"><header><img src="/assets/icon-192.png" alt=""><div><h3>Ünsiyet</h3><span class="status">${esc(t.appStatus)}</span></div></header>
 <p>${esc(t.appDesc)}</p>${stores(t)}<div class="links">${links()}</div></article>
-<article class="app-card next"><h3>${esc(t.nextTitle)}</h3><p>${esc(t.nextText)}</p></article>
+<article class="app-card osp-card"><header>${OSP_ICON}<div><h3>OTO SERVİS PRO</h3><span class="status">${esc(t.ospStatus)}</span></div></header><p>${esc(t.ospDesc)}</p><a class="button-link" href="/oto-servis-pro/">${esc(t.ospMore)}</a></article>
 </div>
 </div></section>
 
@@ -461,7 +467,117 @@ function tiktokCallback() {
 `;
 }
 
+
+/* ---- OTO SERVİS PRO: Windows program for auto-service workshops (Turkish only) ---- */
+
+const OSP_ICON = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#f57c00"/><path fill="#fff" d="M12.2 17.5l1.9-4.7c.4-1 1.3-1.6 2.4-1.6h7c1.1 0 2 .6 2.4 1.6l1.9 4.7c1.1.4 1.9 1.5 1.9 2.7v6.3c0 .6-.5 1.1-1.1 1.1h-1.4c-.6 0-1.1-.5-1.1-1.1v-1.3H13.7v1.3c0 .6-.5 1.1-1.1 1.1h-1.4c-.6 0-1.1-.5-1.1-1.1v-6.3c0-1.2.8-2.3 2.1-2.7zm2.4-.3h10.8l-1.5-3.6c-.1-.3-.4-.5-.7-.5h-6.4c-.3 0-.6.2-.7.5l-1.5 3.6zm-.6 5.7a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm12 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/></svg>`;
+
+const OSP = {
+  title: 'OTO SERVİS PRO — Oto servisler için masaüstü program',
+  description:
+    'Servis kaydı, tikli parça listesi, stok, müşteri ve araç, tedarikçi cari, kasa ve raporlar tek programda. Windows için, internetsiz çalışır. Çok yakında.',
+  lead: 'Servis kaydından stoğa, müşteriden kasaya kadar atölyenin bütün işi tek programda. İnternet olmadan çalışır, dizüstü bilgisayarın ekranına sığar.',
+  facts: ['Windows 10 / 11', 'İnternetsiz çalışır', 'Tamamen Türkçe', 'Bulut yedeği isteğe bağlı'],
+  rows: [
+    [
+      'servis',
+      'Servis kaydı birkaç tıkla',
+      'Plakayı yazın, aracı ve müşteriyi bulsun. “Periyodik Bakım” gibi bir pakete tıklayın; parçalar ve işçilik listeye gelir. Usta kullandığını işaretler, kullanmadığını çıkarır. Servis kapanınca işaretli parçalar stoktan kendiliğinden düşer.',
+      ['İskonto, KDV’li ya da KDV’siz toplam', 'Sonraki bakım km’si ve tarihi', 'Yazdırılabilir servis fişi'],
+    ],
+    [
+      'paketler',
+      'Kendi işlem paketleriniz',
+      'Sık yaptığınız işleri bir kez tanımlayın: hangi parçalar, ne kadar işçilik, kaç km’de bir. Sonra her serviste tek tıkla eklenir.',
+      ['Kategoriler: bakım, fren, motor, klima…', 'Atölye saat ücreti', 'Stoktan arayarak parça ekleme'],
+    ],
+    [
+      'raporlar',
+      'Ne kazandığınızı görün',
+      'Günlük, haftalık, aylık ciro; parça ve işçilik payı; en çok yapılan işlemler ve en çok kullanılan ürünler. İsterseniz Excel’e ya da PDF’e alın.',
+      ['Çok hareketli ve hareketsiz ürünler', 'Kritik stok uyarısı', 'Ana sayfada günün özeti'],
+    ],
+  ],
+  more: [
+    ['Ruhsattan doldur', 'Ruhsatın fotoğrafını verin; plaka, şasi no, marka, model, araç sahibinin adı ve adresi kendiliğinden yazılır.'],
+    ['Alış belgesinden stok girişi', 'Tedarikçinin gönderdiği e-belgeyi (PDF ya da XML) bırakın; ürünler, adetler, fiyatlar ve KDV oranları kendiliğinden gelir.'],
+    ['Yeni tedarikçiye cari kart', 'Belgedeki firma kayıtlı değilse sorar, bilgileriyle cari kartını açar.'],
+    ['Müşteri ve araç geçmişi', 'Her araçta yapılan bütün işler, kilometreler ve yaklaşan bakımlar.'],
+    ['Tedarikçi, cari ve kasa', 'Borç, alacak, tahsilat ve ödemeler; kasanın günlük durumu.'],
+    ['Klavyeyle hızlı', 'F2 yeni servis, F3 arama, F9 servisi kapat. Fareye uzanmadan çalışılır.'],
+  ],
+  soon: [
+    ['Fiyat', 'Çok yakında'],
+    ['İndirme ve kurulum', 'Çok yakında'],
+    ['Destek', 'Çok yakında'],
+  ],
+};
+
+function otoServisPage() {
+  const o = OSP;
+  const mail = `mailto:${EMAIL}?subject=${encodeURIComponent('OTO SERVİS PRO')}`;
+  const win = (name, alt, lazy = true) =>
+    `<figure class="win"><div class="win-bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="/assets/oto-servis-pro/${name}.webp" alt="${esc(alt)}" width="1366" height="768"${lazy ? ' loading="lazy"' : ' fetchpriority="high"'}></figure>`;
+  const top = head({ htmlLang: 'tr', title: o.title, description: o.description }, '/oto-servis-pro/')
+    .replace(/<link rel="alternate"[^\n]*\n/g, '')
+    .replace('/assets/og.png', '/assets/oto-servis-pro/ana-sayfa.webp')
+    .replace('#071a15', '#0b1628')
+    .replace('/assets/icon-192.png">\n<link rel="apple', '/assets/oto-servis-pro/icon.svg">\n<link rel="apple');
+  return `${top}
+<body class="osp">
+<header class="top"><div class="wrap">
+<a class="brand" href="/oto-servis-pro/">${OSP_ICON}<span>OTO SERVİS PRO</span></a>
+<nav aria-label="Sayfa"><a href="#ozellikler">Özellikler</a><a href="#dahasi">Dahası</a><a href="#fiyat">Fiyat</a></nav>
+<a class="lang" href="/">dumaner.com.tr</a>
+</div></header>
+<main>
+<section class="hero"><div class="wrap">
+<div>
+<p class="eyebrow">Masaüstü versiyon · Windows</p>
+<h1>Oto servisinizin bütün işi, tek ekranda.</h1>
+<p class="lead">${esc(o.lead)}</p>
+<div class="actions"><span class="store ghost soon"><span><small>Windows için</small><b>Çok yakında</b></span></span><a class="button-link" href="${mail}">Çıkınca haber ver</a></div>
+<ul class="facts">${o.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+</div>
+<div class="hero-shot">${win('ana-sayfa', 'OTO SERVİS PRO ana sayfası: bugünkü ciro, serviste bekleyen araçlar, kritik stok', false)}</div>
+</div></section>
+
+<section class="block" id="ozellikler"><div class="wrap">
+<h2>Atölyede ne yapıyorsanız, programda da öyle.</h2>
+<p class="intro">Ekranlar bir oto servisin günlük işine göre hazırlandı: araç gelir, iş emri açılır, parça takılır, servis kapanır, hesap tutulur.</p>
+<div class="rows">${o.rows
+    .map(
+      ([name, h, p, list]) =>
+        `<article class="row"><div><h3>${esc(h)}</h3><p>${esc(p)}</p><ul>${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>${win(name, h)}</article>`,
+    )
+    .join('')}</div>
+</div></section>
+
+<section class="block" id="dahasi"><div class="wrap">
+<h2>Elle yazmayı azaltan işler</h2>
+<ul class="more">${o.more.map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join('')}</ul>
+</div></section>
+
+<section class="block" id="fiyat"><div class="wrap">
+<h2>Fiyat ve indirme</h2>
+<p class="intro">Program son denemelerden geçiyor. Fiyat, indirme bağlantısı ve kurulum bilgileri burada duyurulacak.</p>
+<ul class="soon-list">${o.soon.map(([b, s]) => `<li><b>${esc(b)}</b><span>${esc(s)}</span></li>`).join('')}</ul>
+</div></section>
+
+<section class="closing"><div class="wrap">
+<h2>Çıktığında ilk siz haberdar olun.</h2>
+<div class="actions"><a class="store" href="${mail}"><span><small>E-posta ile</small><b>Haber ver</b></span></a></div>
+<p>Sorunuz ya da atölyenize özel bir isteğiniz varsa yazın: <a href="${mail}">${EMAIL}</a></p>
+</div></section>
+</main>
+<footer class="site"><div class="wrap"><span>© 2026 Ahmet Dumaner</span><nav><a href="/">dumaner.com.tr</a><a href="${mail}">${EMAIL}</a></nav></div></footer>
+</body>
+</html>
+`;
+}
+
 write('index.html', home('tr'));
+write('oto-servis-pro/index.html', otoServisPage());
 write('unsiyet/terms.html', termsPage());
 write('unsiyet/tiktok-callback.html', tiktokCallback());
 write('en/index.html', home('en'));
