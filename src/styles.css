@@ -370,3 +370,12 @@ body.osp {
 }
 @media (max-width: 600px) { .osp .top nav { display: none; } .osp .lang { margin-inline-start: auto; } }
 .osp-card h3 { font: 700 26px/1.15 var(--sans); letter-spacing: -0.01em; }
+.install { list-style: none; padding: 0; margin: 0 0 32px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: k; }
+.install li { counter-increment: k; border: 1px solid var(--line); border-radius: var(--radius-md); padding: 22px; background: linear-gradient(170deg, var(--panel), var(--deep)); }
+.install li::before { content: counter(k); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--gold); color: #fff; font-weight: 700; margin-bottom: 12px; }
+.install b { display: block; font-size: 18px; margin-bottom: 4px; }
+.install span { color: var(--sage); font-size: 15px; }
+.install em { font-style: normal; color: var(--parchment); font-weight: 600; }
+.osp .store { background: var(--gold); color: #fff; }
+@media (max-width: 900px) { .install { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .install { grid-template-columns: 1fr; } }
