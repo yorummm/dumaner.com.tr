@@ -107,7 +107,7 @@ footer a{color:inherit}
       (a.firma_adres ? '<small>' + e(a.firma_adres) + '</small>' : '') + (a.firma_telefon ? '<small>' + e(a.firma_telefon) + '</small>' : '') + '</div>' +
       (tel.length >= 7 ? '<a class="ara" href="tel:' + e(tel) + '">' + TEL + 'Ara</a>' : '') + '</div></header>';
     h += '<div class="wrap"><section class="arac">';
-    if (v.plaka) h += '<div class="plaka"><i>TR</i><span>' + e(v.plaka) + '</span></div>';
+    if (v.plaka) h += '<div class="plaka">' + (/^\\d{2}/.test(v.plaka) ? '<i>TR</i>' : '') + '<span>' + e(v.plaka) + '</span></div>';
     h += '<h1>' + e([v.marka, v.model].filter(Boolean).join(' ') || 'Aracınız') + '</h1>';
     var bilgi = [v.yil, v.yakit, v.renk].filter(Boolean).join(' · ');
     if (bilgi) h += '<div class="alt">' + e(bilgi) + '</div>';
