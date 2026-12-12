@@ -72,6 +72,15 @@ details[open] summary .ok{transform:rotate(-135deg);margin-top:4px}
 footer{color:var(--mute);font-size:12px;text-align:center;margin-top:28px}
 footer a{color:inherit}
 .gizli{display:none}
+.fotolar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.fotolar button{padding:0;border:0;border-radius:8px;overflow:hidden;aspect-ratio:1;background:#dfe4ea;cursor:zoom-in}
+.fotolar img{width:100%;height:100%;object-fit:cover;display:block}
+.buyuk{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9;padding:16px}
+.buyuk img{max-width:100%;max-height:80vh;border-radius:8px}
+.buyuk p{color:#fff;margin:10px 0 0;text-align:center}
+.buyuk .kapat{position:absolute;top:12px;right:12px;background:#fff;border:0;border-radius:999px;width:40px;height:40px;font-size:22px;line-height:1}
+.buyuk .ok-s,.buyuk .ok-o{position:absolute;top:50%;background:rgba(255,255,255,.85);border:0;border-radius:999px;width:42px;height:42px;font-size:24px}
+.buyuk .ok-s{left:8px}.buyuk .ok-o{right:8px}
 </style>
 </head>
 <body>
@@ -141,6 +150,15 @@ footer a{color:inherit}
       }
       grup('Parçalar', par);
       grup('İşçilik', isc);
+      var fl = s.fotograflar || [];
+      if (fl.length) {
+        h += '<h3>Fotoğraflar</h3><div class="fotolar">';
+        fl.forEach(function (f, j) {
+          FOTOLAR.push({ src: fotoAdres(f.yol), not: f.not || '' });
+          h += '<button data-foto="' + (FOTOLAR.length - 1) + '"><img loading="lazy" src="' + e(fotoAdres(f.yol)) + '" alt="' + e(f.not || 'Servis fotoğrafı') + '"></button>';
+        });
+        h += '</div>';
+      }
       if (Number(s.iskonto) > 0) h += '<div class="top-sat"><span>İskonto</span><span>%' + e(sayi(s.iskonto)) + '</span></div>';
       h += '<div class="top-sat g"><span>' + (s.kdvsiz ? 'Toplam' : 'Toplam (KDV dahil)') + '</span><span>' + para(s.toplam) + '</span></div>';
       if (!s.kdvsiz) h += '<div class="not">Kalem fiyatları KDV hariçtir.</div>';
@@ -149,13 +167,33 @@ footer a{color:inherit}
     });
     h += alt() + '</div>';
     app.innerHTML = h;
+    app.querySelectorAll('[data-foto]').forEach(function (b) { b.onclick = function () { ac(Number(b.getAttribute('data-foto'))); }; });
   }
 
+  var FOTOLAR = [], FOTO_KOK = '';
+  function fotoAdres(yol) { return /^(data:|https:)/.test(yol) ? yol : FOTO_KOK + '/storage/v1/object/public/servis-fotolari/' + yol; }
+  function ac(i) {
+    var f = FOTOLAR[i]; if (!f) return;
+    var d = document.querySelector('.buyuk') || document.body.appendChild(document.createElement('div'));
+    d.className = 'buyuk';
+    d.innerHTML = '<button class="kapat" aria-label="Kapat">×</button>' + (i > 0 ? '<button class="ok-s" aria-label="Önceki">‹</button>' : '') +
+      (i < FOTOLAR.length - 1 ? '<button class="ok-o" aria-label="Sonraki">›</button>' : '') + '<img src="' + e(f.src) + '" alt="">' + (f.not ? '<p>' + e(f.not) + '</p>' : '');
+    d.querySelector('.kapat').onclick = function () { d.remove(); };
+    d.onclick = function (ev) { if (ev.target === d) d.remove(); };
+    var s1 = d.querySelector('.ok-s'), s2 = d.querySelector('.ok-o');
+    if (s1) s1.onclick = function () { ac(i - 1); };
+    if (s2) s2.onclick = function () { ac(i + 1); };
+  }
+
+  function ORNEK_FOTO(renk, not) {
+    return { yol: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="' + renk + '"/><text x="200" y="210" font-family="sans-serif" font-size="28" fill="#fff" text-anchor="middle">Örnek fotoğraf</text></svg>'), not: not };
+  }
   var ORNEK = {
     arac: { plaka: '34 ••• 23', marka: 'Volkswagen', model: 'Passat 2.0 TDI', yil: 2021, yakit: 'Dizel', renk: 'Gri' },
     atolye: { firma_unvani: 'Örnek Oto Servis', firma_telefon: '0212 555 88 99', firma_adres: 'Oto Sanayi Sitesi, İstanbul' },
     servisler: [
       { no: 'SRV-2026-0006', tarih: '2026-12-11T10:00:00Z', km: 142500, sonraki_km: 157500, sonraki_tarih: '2027-12-11', toplam: 288420, kdvsiz: 0, iskonto: 5,
+        fotograflar: [ORNEK_FOTO('#9aa7b8', 'Eski yağ filtresi'), ORNEK_FOTO('#c7a27a', 'Yeni filtre takıldı'), ORNEK_FOTO('#7d93ab', 'Motor bölmesi')],
         kalemler: [{ tur: 'parca', ad: 'Castrol Edge 5W-30 (4 Lt)', miktar: 1, birim: 'Adet', fiyat: 145000 }, { tur: 'parca', ad: 'Mann Yağ Filtresi W 712/95', miktar: 1, birim: 'Adet', fiyat: 28000 }, { tur: 'iscilik', ad: 'Periyodik Bakım İşçiliği', miktar: 1, birim: 'saat', fiyat: 80000 }] },
       { no: 'SRV-2026-0003', tarih: '2026-06-03T10:00:00Z', km: 127800, toplam: 540000, kdvsiz: 0, iskonto: 0,
         kalemler: [{ tur: 'parca', ad: 'Ön Fren Balatası', miktar: 1, birim: 'Takım', fiyat: 210000 }, { tur: 'parca', ad: 'Ön Fren Diski', miktar: 2, birim: 'Adet', fiyat: 95000 }, { tur: 'iscilik', ad: 'Fren Bakımı', miktar: 1, birim: '', fiyat: 50000 }] }
@@ -168,6 +206,7 @@ footer a{color:inherit}
   if (!m) return durum('Karekod okunamadı', 'Bu bağlantı eksik ya da bozuk. Aracınızdaki karekodu telefonunuzun kamerasıyla yeniden okutun.');
   var ref = m[1].toLowerCase(), kod = m[2].toLowerCase(), anahtar = PROJELER[ref];
   if (!anahtar) return durum('Servis bulunamadı', 'Bu karekodun ait olduğu servis henüz tanımlı değil. Lütfen aracınızın servisini arayın.');
+  FOTO_KOK = 'https://' + ref + '.supabase.co';
   fetch('https://' + ref + '.supabase.co/rest/v1/rpc/arac_gecmisi', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: anahtar, Authorization: 'Bearer ' + anahtar },

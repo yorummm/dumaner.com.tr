@@ -9,6 +9,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { aracPage } from './arac.mjs';
+import { fotoPage } from './foto.mjs';
 
 const src = dirname(fileURLToPath(import.meta.url));
 const root = join(src, '..');
@@ -594,7 +595,9 @@ function otoServisPage() {
 
 write('index.html', home('tr'));
 write('oto-servis-pro/index.html', otoServisPage());
-write('arac/index.html', aracPage(JSON.parse(readFileSync(join(src, 'content', 'arac-projeler.json'), 'utf8')), OSP_ICON));
+const ARAC_PROJELER = JSON.parse(readFileSync(join(src, 'content', 'arac-projeler.json'), 'utf8'));
+write('arac/index.html', aracPage(ARAC_PROJELER, OSP_ICON));
+write('foto/index.html', fotoPage(ARAC_PROJELER));
 write('unsiyet/terms.html', termsPage());
 write('unsiyet/tiktok-callback.html', tiktokCallback());
 write('en/index.html', home('en'));
