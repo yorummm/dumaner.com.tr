@@ -124,7 +124,7 @@ const T = {
     description:
       'Ünsiyet is an Islamic lifestyle app with prayer times, qibla, the Holy Quran, hadiths, duas and dhikr, and a chat that suggests verses for how you feel.',
     nav: { how: 'How it works', features: 'Features', sources: 'Sources', apps: 'Apps', about: 'About' },
-    other: { label: 'TR', href: '/' },
+    other: { label: 'TR', href: '/unsiyet/' },
     verse: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
     headline: 'Always closer.',
     lead:
@@ -221,7 +221,7 @@ function head(t, path, extra = '') {
 <meta name="description" content="${esc(t.description)}">
 <meta name="theme-color" content="#071a15">
 <link rel="canonical" href="${SITE}${path}">
-<link rel="alternate" hreflang="tr" href="${SITE}/">
+<link rel="alternate" hreflang="tr" href="${SITE}/unsiyet/">
 <link rel="alternate" hreflang="en" href="${SITE}/en/">
 <meta property="og:title" content="${esc(t.title)}">
 <meta property="og:description" content="${esc(t.description)}">
@@ -243,7 +243,7 @@ function topBar(t, home) {
         .join('')}</nav>`
     : '';
   return `<header class="top"><div class="wrap">
-<a class="brand" href="${t.htmlLang === 'en' ? '/en/' : '/'}"><img src="/assets/icon-192.png" alt=""><span>Ünsiyet</span></a>
+<a class="brand" href="${t.htmlLang === 'en' ? '/en/' : '/unsiyet/'}"><img src="/assets/icon-192.png" alt=""><span>Ünsiyet</span></a>
 ${nav}<a class="lang" href="${t.other.href}" hreflang="${t.other.label.toLowerCase()}">${t.other.label}</a>
 </div></header>`;
 }
@@ -257,7 +257,7 @@ const shot = (lang, name, alt) => `<img src="/assets/shots/${lang}/${name}.webp"
 
 function home(lang) {
   const t = T[lang];
-  const base = lang === 'en' ? '/en/' : '/';
+  const base = lang === 'en' ? '/en/' : '/unsiyet/';
   const links = (prefix = '/unsiyet') =>
     `<a href="${prefix}/support.html#${lang}">${esc(t.links.support)}</a><a href="${prefix}/privacy.html#${lang}">${esc(t.links.privacy)}</a><a href="${prefix}/terms.html#${lang}">${esc(t.links.terms)}</a><a href="${prefix}/delete-data.html#${lang}">${esc(t.links.deleteData)}</a>`;
   const m = t.mock;
@@ -329,7 +329,7 @@ ${stores(t)}
 <p>${esc(t.contactQ)} <a href="mailto:${EMAIL}">${EMAIL}</a></p>
 </div></section>
 </main>
-<footer class="site"><div class="wrap"><span>${esc(t.rights)}</span><nav>${links()}<a href="mailto:${EMAIL}">${EMAIL}</a></nav></div></footer>
+<footer class="site"><div class="wrap"><span>${esc(t.rights)}</span><nav><a href="/">dumaner.com.tr</a>${links()}<a href="mailto:${EMAIL}">${EMAIL}</a></nav></div></footer>
 <script src="/assets/site.js" defer></script>
 </body>
 </html>
@@ -390,7 +390,7 @@ function docPage(kind) {
   const t = T.en;
   return `${head({ ...t, title: titles[kind] }, `/unsiyet/${kind}.html`)}
 <body>
-${topBar({ ...t, other: { label: 'TR', href: '/' } }, false)}
+${topBar({ ...t, other: { label: 'TR', href: '/unsiyet/' } }, false)}
 <main class="doc"><div class="wrap">
 <h1>${esc(titles[kind].replace('Ünsiyet — ', ''))}</h1>
 <nav class="langs" aria-label="Language">${LANGS.map(([l, n]) => `<a href="#${l}" hreflang="${l}">${n}</a>`).join('')}</nav>
@@ -419,7 +419,7 @@ function termsPage() {
   const t = T.en;
   return `${head({ ...t, title: 'Ünsiyet — Terms of Service' }, '/unsiyet/terms.html')}
 <body>
-${topBar({ ...t, other: { label: 'TR', href: '/' } }, false)}
+${topBar({ ...t, other: { label: 'TR', href: '/unsiyet/' } }, false)}
 <main class="doc"><div class="wrap">
 <h1>Terms of Service</h1>
 <nav class="langs" aria-label="Language"><a href="#tr" hreflang="tr">Türkçe</a><a href="#en" hreflang="en">English</a></nav>
@@ -593,7 +593,13 @@ function otoServisPage() {
 `;
 }
 
-write('index.html', home('tr'));
+// Ana sayfa: Dumaner vitrini (Ünsiyet, OTO SERVİS PRO, Aile Finans Pro). Metin ve tasarım src/home.html içinde.
+write(
+  'index.html',
+  readFileSync(join(src, 'home.html'), 'utf8').replaceAll('{{OSP_DOWNLOAD}}', OSP_DOWNLOAD).replaceAll('{{EMAIL}}', EMAIL),
+);
+// Ünsiyet'in Türkçe tanıtım sayfası
+write('unsiyet/index.html', home('tr'));
 write('oto-servis-pro/index.html', otoServisPage());
 const ARAC_PROJELER = JSON.parse(readFileSync(join(src, 'content', 'arac-projeler.json'), 'utf8'));
 write('arac/index.html', aracPage(ARAC_PROJELER, OSP_ICON));
