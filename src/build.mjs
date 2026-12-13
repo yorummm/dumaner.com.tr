@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { aracPage } from './arac.mjs';
 import { fotoPage } from './foto.mjs';
+import { aileFinansPrivacy, aileFinansSupport } from './aile-finans.mjs';
 
 const src = dirname(fileURLToPath(import.meta.url));
 const root = join(src, '..');
@@ -608,6 +609,9 @@ write('unsiyet/terms.html', termsPage());
 write('unsiyet/tiktok-callback.html', tiktokCallback());
 write('en/index.html', home('en'));
 for (const kind of ['privacy', 'support', 'delete-data']) write(`unsiyet/${kind}.html`, docPage(kind));
+// Aile Finans Pro: destek ve gizlilik (App Store / Google Play bağlantıları)
+write('aile-finans/index.html', aileFinansSupport(EMAIL));
+write('aile-finans/privacy.html', aileFinansPrivacy(EMAIL));
 mkdirSync(join(root, 'assets'), { recursive: true });
 copyFileSync(join(src, 'styles.css'), join(root, 'assets', 'styles.css'));
 copyFileSync(join(src, 'site.js'), join(root, 'assets', 'site.js'));
