@@ -100,7 +100,7 @@ const T = {
     appsIntro: 'İlki App Store’da. İkincisi oto servisler için bir masaüstü program.',
     appDesc:
       'Namaz vakitleri, Kur’an, hadis, dua, Namaz Rehberi ve Zikirmatik; ruh hâline göre öneriler sunan sohbetle birlikte.',
-    appStatus: 'App Store’da · Google Play’de yakında',
+    appStatus: 'App Store’da ve Google Play’de',
     links: { support: 'Destek', privacy: 'Gizlilik', terms: 'Kullanım şartları', deleteData: 'Veri silme' },
     ospStatus: 'Masaüstü versiyon · Windows · 14 gün ücretsiz deneme',
     ospDesc: 'Oto servisler için yönetim programı: servis kaydı, parça ve stok, müşteri ve araç, tedarikçi, kasa ve raporlar.',
@@ -190,7 +190,7 @@ const T = {
     appsTitle: 'Apps',
     appsIntro: 'The first is on the App Store. The second is a desktop program for auto-service workshops.',
     appDesc: 'Prayer times, Quran, hadith, dua, a Prayer Guide and a Dhikr Counter, with a chat that suggests verses for how you feel.',
-    appStatus: 'On the App Store · coming soon to Google Play',
+    appStatus: 'On the App Store and Google Play',
     links: { support: 'Support', privacy: 'Privacy', terms: 'Terms', deleteData: 'Data deletion' },
     ospStatus: 'Desktop version · Windows · 14-day free trial',
     ospDesc: 'A management program for auto-service workshops in Türkiye: service records, parts and stock, customers and vehicles, suppliers, cash and reports. In Turkish.',
@@ -251,7 +251,7 @@ ${nav}<a class="lang" href="${t.other.href}" hreflang="${t.other.label.toLowerCa
 
 const stores = (t) => `<div class="actions">
 <a class="store" href="${t.htmlLang === 'en' ? 'https://apps.apple.com/app/id6824037334' : 'https://apps.apple.com/tr/app/id6824037334'}" target="_blank" rel="noopener">${APPLE}<span><small>${esc(t.download)}</small><b>${esc(t.appStore)}</b></span></a>
-<a class="store ghost" aria-disabled="true">${PLAY}<span><small>${esc(t.soon)}</small><b>${esc(t.googlePlay)}</b></span></a>
+<a class="store ghost" href="https://play.google.com/store/apps/details?id=com.yorummm.unsiyet&amp;hl=${t.htmlLang}" target="_blank" rel="noopener">${PLAY}<span><small>${esc(t.download)}</small><b>${esc(t.googlePlay)}</b></span></a>
 </div>`;
 
 const shot = (lang, name, alt) => `<img src="/assets/shots/${lang}/${name}.webp" alt="${esc(alt)}" loading="lazy" width="430" height="932">`;
