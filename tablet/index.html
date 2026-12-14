@@ -136,6 +136,15 @@ footer a{color:inherit}
 .sheet .hata{color:var(--err);font-weight:600;margin-top:10px;min-height:18px}
 .sec-urun{background:var(--acc-soft);border:1px solid #fcd9b0;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
 .sec-urun button{background:none;border:0;color:var(--err);font-weight:600;cursor:pointer}
+.buyuk-btn{width:100%;border:0;border-radius:14px;padding:16px;font:700 17px system-ui;cursor:pointer;margin-top:14px;color:#fff}
+.kapat-btn{background:var(--ok)}
+.tahsil-btn{background:var(--acc)}
+.yontem{display:flex;gap:8px;margin-top:4px}
+.yontem button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px;font:600 15px system-ui;cursor:pointer}
+.yontem button.sec{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ozet-sat{display:flex;justify-content:space-between;padding:6px 0;font-size:15px}
+.ozet-sat.g{font-weight:700;font-size:17px;border-top:1px solid var(--line);margin-top:4px;padding-top:10px}
+.sw{display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
@@ -365,8 +374,17 @@ footer a{color:inherit}
       if (t.discount > 0) h += '<div class="topsat"><span class="mute">İskonto (%' + e(sayi(d.iskonto)) + ')</span><span>-' + para(t.discount) + '</span></div>';
       if (!d.kdvsiz) h += '<div class="topsat"><span class="mute">KDV</span><span>' + para(t.vat) + '</span></div>';
     }
-    h += '<div class="topsat g"><span>' + (d.kdvsiz ? 'Genel Toplam' : 'Genel Toplam (KDV dahil)') + '</span><span>' + para(t.total) + '</span></div></div>';
+    h += '<div class="topsat g"><span>' + (d.kdvsiz ? 'Genel Toplam' : 'Genel Toplam (KDV dahil)') + '</span><span>' + para(t.total) + '</span></div>';
+    var odenen = Number(d.odenen) || 0, kalan = (t.total || 0) - odenen;
+    if (odenen > 0 || kapali) {
+      h += '<div class="topsat"><span class="mute">Ödenen</span><span>' + para(odenen) + '</span></div>';
+      h += '<div class="topsat"><span class="mute">Kalan</span><span style="font-weight:700;color:' + (kalan > 0 ? 'var(--err)' : 'var(--ok)') + '">' + para(kalan) + '</span></div>';
+    }
+    h += '</div>';
     if (!kapali) h += '<p class="not">Tutar, işaretli kalemlere göre anlık hesaplanır; fiş kapanınca kesinleşir.</p>';
+    // İşlem düğmeleri: açıkta "Fişi Kapat", kapalıda (kalan varsa) "Tahsilat Ekle"
+    if (acik) h += '<button class="buyuk-btn kapat-btn" id="fisKapat">Fişi Kapat · ' + para(t.total) + '</button>';
+    else if (kalan > 0) h += '<button class="buyuk-btn tahsil-btn" id="tahsilEkle">Tahsilat Ekle · kalan ' + para(kalan) + '</button>';
 
     var fl = d.fotograflar || [];
     if (fl.length) {
@@ -388,7 +406,65 @@ footer a{color:inherit}
       });
       var ke = document.getElementById('kalemEkle'); if (ke) ke.onclick = kalemEkleSheet;
       var fe = document.getElementById('fotoEkle'); if (fe) fe.onclick = fotoEkle;
+      var fk = document.getElementById('fisKapat'); if (fk) fk.onclick = function () { fisKapatSheet(d, t.total); };
     }
+    var te = document.getElementById('tahsilEkle');
+    if (te) te.onclick = function () { tahsilatSheet(d, (t.total || 0) - (Number(d.odenen) || 0)); };
+  }
+
+  // Ödeme yöntemi seçici (ortak)
+  function yontemHtml() {
+    return '<label>Ödeme yöntemi</label><div class="yontem"><button type="button" class="sec" data-y="nakit">Nakit</button><button type="button" data-y="kart">Kart</button><button type="button" data-y="havale">Havale</button></div>';
+  }
+  function yontemBagla(bg) {
+    bg.querySelectorAll('.yontem button').forEach(function (b) {
+      b.onclick = function () { bg.querySelectorAll('.yontem button').forEach(function (x) { x.classList.remove('sec'); }); b.classList.add('sec'); };
+    });
+  }
+  function secilenYontem(bg) { var s = bg.querySelector('.yontem button.sec'); return s ? s.getAttribute('data-y') : 'nakit'; }
+
+  // Fiş kapatma (işaretli kalem şart; isteğe bağlı tahsilat)
+  function fisKapatSheet(d, toplam) {
+    var isaretli = (d.kalemler || []).filter(function (x) { return x.isaretli; }).length;
+    if (!isaretli) { var u = sheet('<h3>Fiş kapatılamıyor</h3><p style="color:var(--mute)">Kapatmak için en az bir işaretli (toplama dahil) kalem olmalı.</p><div class="sheet-btns"><button class="o" id="u_tmm">Tamam</button></div>'); u.querySelector('#u_tmm').onclick = function () { u.remove(); }; return; }
+    var bg = sheet('<h3>Fişi Kapat</h3>' +
+      '<div class="ozet-sat g"><span>Genel Toplam</span><span>' + para(toplam) + '</span></div>' +
+      '<label class="sw"><input type="checkbox" id="k_tah" checked> Şimdi tahsilat al</label>' +
+      '<div id="k_odeme">' + yontemHtml() + '<label>Tutar (₺)</label><input id="k_tutar" inputmode="decimal" value="' + (toplam / 100).toFixed(2).replace('.', ',') + '"></div>' +
+      '<p class="not">Kapatınca işaretli parçalar stoktan düşer ve tutar kesinleşir. Bu işlem tablette geri alınamaz; gerekirse ana bilgisayardan yeniden açılır.</p>' +
+      '<div class="hata" id="k_hata"></div>' +
+      '<div class="sheet-btns"><button class="k" id="k_vaz">Vazgeç</button><button class="o" id="k_onay" style="background:var(--ok)">Fişi Kapat</button></div>');
+    yontemBagla(bg);
+    var tah = bg.querySelector('#k_tah'), odeme = bg.querySelector('#k_odeme');
+    tah.onchange = function () { odeme.style.display = tah.checked ? '' : 'none'; };
+    bg.querySelector('#k_vaz').onclick = function () { bg.remove(); };
+    bg.querySelector('#k_onay').onclick = function () {
+      var tutar = tah.checked ? kurus(bg.querySelector('#k_tutar').value) : 0;
+      var yontem = tah.checked ? secilenYontem(bg) : 'nakit';
+      bg.querySelector('#k_onay').disabled = true; bg.querySelector('#k_hata').textContent = 'Kapatılıyor…';
+      rpc('tablet_fis_kapat', { p_token: TOKEN, p_service: d.id, p_yontem: yontem, p_tutar: tutar })
+        .then(function (r) { if (r === null || !r.ok) throw 0; bg.remove(); yenile(); })
+        .catch(function () { bg.querySelector('#k_onay').disabled = false; bg.querySelector('#k_hata').textContent = 'Kapatılamadı. İşaretli kalem olduğundan emin olun ve tekrar deneyin.'; });
+    };
+  }
+
+  // Kapalı fişe tahsilat ekle
+  function tahsilatSheet(d, kalan) {
+    var bg = sheet('<h3>Tahsilat Ekle</h3>' +
+      '<div class="ozet-sat"><span class="mute">Kalan</span><span style="font-weight:700">' + para(Math.max(kalan, 0)) + '</span></div>' +
+      yontemHtml() + '<label>Tutar (₺)</label><input id="t_tutar" inputmode="decimal" value="' + (Math.max(kalan, 0) / 100).toFixed(2).replace('.', ',') + '">' +
+      '<div class="hata" id="t_hata"></div>' +
+      '<div class="sheet-btns"><button class="k" id="t_vaz">Vazgeç</button><button class="o" id="t_onay">Tahsilatı Kaydet</button></div>');
+    yontemBagla(bg);
+    bg.querySelector('#t_vaz').onclick = function () { bg.remove(); };
+    bg.querySelector('#t_onay').onclick = function () {
+      var tutar = kurus(bg.querySelector('#t_tutar').value);
+      if (tutar <= 0) { bg.querySelector('#t_hata').textContent = 'Tutar sıfırdan büyük olmalı.'; return; }
+      bg.querySelector('#t_onay').disabled = true; bg.querySelector('#t_hata').textContent = 'Kaydediliyor…';
+      rpc('tablet_tahsilat', { p_token: TOKEN, p_service: d.id, p_yontem: secilenYontem(bg), p_tutar: tutar })
+        .then(function (r) { if (r === null) throw 0; bg.remove(); yenile(); })
+        .catch(function () { bg.querySelector('#t_onay').disabled = false; bg.querySelector('#t_hata').textContent = 'Kaydedilemedi. Tekrar deneyin.'; });
+    };
   }
 
   // --- Alt sayfa (sheet) altyapısı ---
