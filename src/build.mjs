@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { aracPage } from './arac.mjs';
 import { fotoPage } from './foto.mjs';
+import { tabletPage } from './tablet.mjs';
 import { aileFinansPrivacy, aileFinansSupport } from './aile-finans.mjs';
 
 const src = dirname(fileURLToPath(import.meta.url));
@@ -605,6 +606,7 @@ write('oto-servis-pro/index.html', otoServisPage());
 const ARAC_PROJELER = JSON.parse(readFileSync(join(src, 'content', 'arac-projeler.json'), 'utf8'));
 write('arac/index.html', aracPage(ARAC_PROJELER, OSP_ICON));
 write('foto/index.html', fotoPage(ARAC_PROJELER));
+write('tablet/index.html', tabletPage(ARAC_PROJELER));
 write('unsiyet/terms.html', termsPage());
 write('unsiyet/tiktok-callback.html', tiktokCallback());
 write('en/index.html', home('en'));
