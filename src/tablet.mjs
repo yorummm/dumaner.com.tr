@@ -236,7 +236,14 @@ footer a{color:inherit}
   function H() { return { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }; }
   function rpc(fn, body) {
     return fetch(URL0 + '/rest/v1/rpc/' + fn, { method: 'POST', headers: H(), body: JSON.stringify(body || {}) })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+      .then(function (r) {
+        if (r.ok) return r.json();
+        // Hata gövdesini (PostgREST {message, code}) oku ki çağıran gerçek sebebi gösterebilsin
+        return r.json().then(function (j) { return j; }, function () { return null; }).then(function (j) {
+          var er = new Error((j && (j.message || j.code)) || ('http_' + r.status));
+          er.mesaj = j && j.message; er.kod = j && j.code; throw er;
+        });
+      });
   }
 
   if (!KEY) return durum('Bağlantı tanımlı değil', 'Bu tablet bağlantısı tanımlı bir servise ait değil. Ana bilgisayardaki karekodu yeniden okutun.');
@@ -445,7 +452,13 @@ footer a{color:inherit}
             if (!r.id) throw 0;
             kapat(); detay(r.id);
           })
-          .catch(function () { btn.disabled = false; ic.querySelector('#ys_hata').textContent = 'Servis açılamadı. Bu aracın müşterisi yoksa ana bilgisayardan bağlayın.'; });
+          .catch(function (err) {
+            btn.disabled = false;
+            var m = err && err.mesaj;
+            ic.querySelector('#ys_hata').textContent =
+              m === 'arac_musterisiz' ? 'Bu aracın müşterisi yok. "Yeni araç ekle" ile müşteri girip açın ya da ana bilgisayardan bağlayın.' :
+              'Servis açılamadı. Tekrar deneyin.' + (m ? ' (' + m + ')' : '');
+          });
       };
     }
 
@@ -490,7 +503,14 @@ footer a{color:inherit}
           if (r === null) { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); rtKapat(); kapat(); return baglan('Bu tabletin erişimi kapatıldı. Yeni kodla eşleştirin.'); }
           if (!r.id) throw 0;
           kapat(); detay(r.id);
-        }).catch(function () { btn.disabled = false; ic.querySelector('#ys_hata').textContent = 'Servis açılamadı. Plakayı kontrol edip tekrar deneyin.'; });
+        }).catch(function (err) {
+          btn.disabled = false;
+          var m = err && err.mesaj;
+          ic.querySelector('#ys_hata').textContent =
+            m === 'plaka_gerekli' ? 'Geçerli bir plaka girin (en az 4 karakter).' :
+            m === 'arac_musterisiz' ? 'Bu araç kayıtlı ama müşterisi yok. Müşteri adını yazıp tekrar deneyin.' :
+            'Servis açılamadı. Tekrar deneyin.' + (m ? ' (' + m + ')' : '');
+        });
       };
     }
     // Ruhsat fotoğrafını OCR ile oku, formu doldur (ocr.mjs tembel yüklenir)
