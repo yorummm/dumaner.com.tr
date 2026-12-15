@@ -607,6 +607,9 @@ const ARAC_PROJELER = JSON.parse(readFileSync(join(src, 'content', 'arac-projele
 write('arac/index.html', aracPage(ARAC_PROJELER, OSP_ICON));
 write('foto/index.html', fotoPage(ARAC_PROJELER));
 write('tablet/index.html', tabletPage(ARAC_PROJELER));
+// Tabletin ruhsat-OCR modülü (yalnız "Yeni Servis → Ruhsat Fotoğrafı"nda tembel yüklenir)
+mkdirSync(join(root, 'tablet'), { recursive: true });
+copyFileSync(join(src, 'tablet-ocr.mjs'), join(root, 'tablet', 'ocr.mjs'));
 write('unsiyet/terms.html', termsPage());
 write('unsiyet/tiktok-callback.html', tiktokCallback());
 write('en/index.html', home('en'));

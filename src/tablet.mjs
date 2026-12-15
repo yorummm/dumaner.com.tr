@@ -4,7 +4,10 @@
 // Tablet kodu okutur -> tablet_baglan ile 30 gün geçerli token alır (localStorage'da saklanır).
 // Sonraki açılışlarda token'la tablet_oturum doğrulanır. Veriler YALNIZ token fonksiyonlarından
 // gelir (tablet_servisler / tablet_servis); tablete hiç doğrudan tablo erişimi yoktur, bu yüzden
-// maliyet/kâr tablete asla ulaşmaz. Bu aşama (Faz 3) salt okunurdur: liste, arama, servis detayı.
+// maliyet/kâr tablete asla ulaşmaz. Tablet: açık işleri listeler, arar, detayını gösterir; kalem
+// (parça/işçilik) ve fotoğraf ekler, fiş kapatır/tahsilat alır; yeni servis açar (plakayla kayıtlı
+// araç bulur ya da yeni araç ekler — ruhsat fotoğrafından OCR ile, bkz. ./ocr.mjs). Satış fiyatları
+// görünür; maliyet/kâr görünmez. Anlık güncelleme için Supabase Realtime (public broadcast) dinlenir.
 
 export function tabletPage(projeler) {
   return `<!doctype html>
@@ -36,6 +39,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-ap
 .ara input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:16px system-ui;background:var(--card)}
 .ara button{flex:none;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:0 18px;font:600 16px system-ui;cursor:pointer}
 .sekme{display:flex;gap:8px;margin:6px 0 10px;color:var(--mute);font-size:14px;font-weight:600}
+.yeni-servis{width:100%;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:13px;font:700 16px system-ui;cursor:pointer;margin:2px 0 12px;display:flex;align-items:center;justify-content:center;gap:8px}
+.yeni-servis:active{filter:brightness(.94)}
+.yeni-servis svg{width:20px;height:20px}
+.ys-mini{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:10px;padding:10px 12px;margin:2px 0 6px}
+.ys-mini .m{flex:1;min-width:0}
+.ys-mini .m b{display:block;font-size:15px}
+.ys-mini .m small{color:var(--mute);font-size:13px}
+.ys-mini button{background:none;border:0;color:var(--acc);font-weight:600;cursor:pointer;white-space:nowrap}
+.ys-oku{background:var(--acc-soft);border:1px solid #fcd9b0;color:#b45309;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:8px;display:flex;align-items:center;gap:8px}
+.ys-oku .yuk{width:18px;height:18px;border-width:2px;margin:0;flex:none}
+.urunler .acik{color:var(--ok);font-weight:600}
 .liste{display:grid;gap:10px}
 .kart{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;display:flex;gap:12px;align-items:center;text-align:left;width:100%;font:inherit;color:inherit}
 .kart:active{background:#eef1f5}
@@ -314,7 +328,9 @@ footer a{color:inherit}
     VIEW = { tip: 'liste', ara: ara || null };
     if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
     var yukleniyor = app.querySelector('.liste') == null;
-    if (yukleniyor) app.innerHTML = ust(true) + '<div class="wrap"><div class="ara"><input id="q" placeholder="Plaka, müşteri ya da fiş no ara" value="' + e(ara || '') + '"><button id="arabtn">Ara</button></div><div class="sekme" id="sekme"></div><div class="liste" id="liste"><div class="bos"><div class="yuk"></div>Yükleniyor…</div></div></div>';
+    if (yukleniyor) app.innerHTML = ust(true) + '<div class="wrap"><div class="ara"><input id="q" placeholder="Plaka, müşteri ya da fiş no ara" value="' + e(ara || '') + '"><button id="arabtn">Ara</button></div>' +
+      '<button class="yeni-servis" id="yeniServis"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Yeni Servis Aç</button>' +
+      '<div class="sekme" id="sekme"></div><div class="liste" id="liste"><div class="bos"><div class="yuk"></div>Yükleniyor…</div></div></div>';
     baglaUst(ara);
     rpc('tablet_servisler', { p_token: TOKEN, p_ara: ara || null }).then(function (b) {
       if (b === null) { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); rtKapat(); return baglan('Bu tabletin erişimi kapatıldı ya da süresi doldu. Yeni kodla eşleştirin.'); }
@@ -328,6 +344,7 @@ footer a{color:inherit}
 
   function baglaUst(ara) {
     var q = document.getElementById('q'), ab = document.getElementById('arabtn'), yn = document.getElementById('yenile');
+    var ys = document.getElementById('yeniServis'); if (ys) ys.onclick = yeniServisAc;
     if (yn) yn.onclick = function () { liste(ara || null); };
     function git() { var v = (q.value || '').trim(); liste(v || null); }
     if (ab) ab.onclick = git;
@@ -350,6 +367,163 @@ footer a{color:inherit}
       b.onclick = function () { detay(s.id); };
       l.appendChild(b);
     });
+  }
+
+  // --- Yeni servis aç (tabletten) ---
+  // Plakayla kayıtlı araç aranır: açık servisi varsa ona gidilir, yoksa o araca servis açılır.
+  // "Yeni araç ekle" ile elle ya da ruhsat fotoğrafı (OCR) ile araç bilgileri girilip servis açılır.
+  function yeniServisAc() {
+    var bg = sheet('<div id="ys_ic"></div>');
+    var ic = bg.querySelector('#ys_ic');
+    var adim = 'ara';            // 'ara' | 'mevcut' | 'yeni'
+    var secArac = null;          // 'mevcut' adımında seçili (açık servisi olmayan) araç
+    var form = { plaka: '', marka: '', model: '', yil: '', vin: '', motor: '', renk: '', yakit: '', musteri: '', telefon: '', km: '', sikayet: '' };
+    var aramaZaman = null;
+    var CAM = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>';
+    function kapat() { bg.remove(); }
+    function val(id) { var el = ic.querySelector(id); return el ? el.value : ''; }
+
+    // 1) Arama adımı: plakayla kayıtlı araçları bul
+    function araCiz() {
+      ic.innerHTML = '<h3>Yeni Servis</h3>' +
+        '<label>Plaka ile ara</label>' +
+        '<input id="ys_pl" autocomplete="off" autocapitalize="characters" placeholder="örn. 34 ABC 123" value="' + e(form.plaka) + '">' +
+        '<div class="urunler" id="ys_sonuc" style="display:none;margin-top:10px"></div>' +
+        '<button class="ekle-btn" id="ys_yeni" style="margin-top:10px">' +
+        '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Kayıtlı değil, yeni araç ekle</button>' +
+        '<div class="hata" id="ys_hata"></div>' +
+        '<div class="sheet-btns"><button class="k" id="ys_vaz">Vazgeç</button></div>';
+      var pl = ic.querySelector('#ys_pl'), kutu = ic.querySelector('#ys_sonuc');
+      ic.querySelector('#ys_vaz').onclick = kapat;
+      ic.querySelector('#ys_yeni').onclick = function () { form.plaka = pl.value.trim(); adim = 'yeni'; ciz(); };
+      pl.oninput = function () {
+        clearTimeout(aramaZaman);
+        aramaZaman = setTimeout(function () {
+          var q = pl.value.trim();
+          if (q.replace(/[^0-9A-Za-z]/g, '').length < 2) { kutu.style.display = 'none'; kutu.innerHTML = ''; return; }
+          rpc('tablet_arac_ara', { p_token: TOKEN, p_plaka: q }).then(function (l) {
+            if (l === null) { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); rtKapat(); kapat(); return baglan('Bu tabletin erişimi kapatıldı. Yeni kodla eşleştirin.'); }
+            kutu.style.display = '';
+            if (!l.length) { kutu.innerHTML = '<div class="bos" style="padding:14px">Kayıtlı araç yok. Aşağıdan yeni araç ekleyebilirsiniz.</div>'; return; }
+            kutu.innerHTML = '';
+            l.forEach(function (u) {
+              var arac = [u.marka, u.model].filter(Boolean).join(' ') || 'Araç';
+              var b = document.createElement('button');
+              b.innerHTML = '<div class="u"><b>' + e(u.plaka) + '</b><small>' + e(arac) + (u.musteri ? ' · ' + e(u.musteri) : '') + '</small></div>' +
+                (u.acik_servis ? '<div class="uf acik">açık servis ›</div>' : '<div class="uf">servis aç ›</div>');
+              b.onclick = function () {
+                if (u.acik_servis) { kapat(); detay(u.acik_servis); return; }
+                secArac = u; adim = 'mevcut'; ciz();
+              };
+              kutu.appendChild(b);
+            });
+          }).catch(function () { kutu.style.display = ''; kutu.innerHTML = '<div class="bos" style="padding:14px">Arama yapılamadı. Tekrar deneyin.</div>'; });
+        }, 300);
+      };
+      pl.focus();
+      if (form.plaka) pl.dispatchEvent(new Event('input'));
+    }
+
+    // 2) Mevcut araca servis aç (km + şikayet isteğe bağlı)
+    function mevcutCiz() {
+      var arac = [secArac.marka, secArac.model].filter(Boolean).join(' ') || 'Araç';
+      ic.innerHTML = '<h3>Servis Aç</h3>' +
+        '<div class="ys-mini">' + plakaHtml(secArac.plaka) + '<div class="m"><b>' + e(arac) + '</b><small>' + e(secArac.musteri || 'Müşteri —') + '</small></div><button id="ys_geri">değiştir</button></div>' +
+        '<label>Kilometre</label><input id="ys_km" inputmode="numeric" placeholder="örn. 125000">' +
+        '<label>Şikayet / Talep</label><textarea id="ys_sik" placeholder="Müşteri ne için geldi?"></textarea>' +
+        '<div class="hata" id="ys_hata"></div>' +
+        '<div class="sheet-btns"><button class="k" id="ys_vaz">Vazgeç</button><button class="o" id="ys_ac">Servisi Aç</button></div>';
+      ic.querySelector('#ys_geri').onclick = function () { adim = 'ara'; ciz(); };
+      ic.querySelector('#ys_vaz').onclick = kapat;
+      ic.querySelector('#ys_ac').onclick = function () {
+        var km = parseInt(String(val('#ys_km')).replace(/[^0-9]/g, ''), 10) || 0;
+        var sik = val('#ys_sik').trim();
+        var btn = ic.querySelector('#ys_ac'); btn.disabled = true; ic.querySelector('#ys_hata').textContent = 'Açılıyor…';
+        rpc('tablet_servis_ac', { p_token: TOKEN, p_arac: secArac.id, p_sikayet: sik || null, p_km: km })
+          .then(function (r) {
+            if (r === null) { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); rtKapat(); kapat(); return baglan('Bu tabletin erişimi kapatıldı. Yeni kodla eşleştirin.'); }
+            if (!r.id) throw 0;
+            kapat(); detay(r.id);
+          })
+          .catch(function () { btn.disabled = false; ic.querySelector('#ys_hata').textContent = 'Servis açılamadı. Bu aracın müşterisi yoksa ana bilgisayardan bağlayın.'; });
+      };
+    }
+
+    // 3) Yeni araç formu (elle + ruhsat fotoğrafı OCR)
+    function toplaYeni() {
+      if (adim !== 'yeni') return;
+      var g = { f_plaka: 'plaka', f_marka: 'marka', f_model: 'model', f_yil: 'yil', f_km: 'km', f_mus: 'musteri', f_tel: 'telefon', f_sik: 'sikayet' };
+      Object.keys(g).forEach(function (id) { var el = ic.querySelector('#' + id); if (el) form[g[id]] = el.value; });
+    }
+    function yeniCiz() {
+      ic.innerHTML = '<h3>Yeni Araç ile Servis</h3>' +
+        '<button class="ekle-btn" id="ys_foto">' + CAM + 'Ruhsat Fotoğrafı ile Doldur</button>' +
+        '<input type="file" id="ys_fin" accept="image/*" capture="environment" style="display:none">' +
+        '<div id="ys_durum"></div>' +
+        '<label>Plaka *</label><input id="f_plaka" autocapitalize="characters" value="' + e(form.plaka) + '">' +
+        '<div class="ikil"><div><label>Marka</label><input id="f_marka" value="' + e(form.marka) + '"></div>' +
+        '<div><label>Model</label><input id="f_model" value="' + e(form.model) + '"></div></div>' +
+        '<div class="ikil"><div><label>Model yılı</label><input id="f_yil" inputmode="numeric" value="' + e(form.yil) + '"></div>' +
+        '<div><label>Kilometre</label><input id="f_km" inputmode="numeric" value="' + e(form.km) + '"></div></div>' +
+        '<label>Müşteri adı</label><input id="f_mus" value="' + e(form.musteri) + '">' +
+        '<label>Telefon</label><input id="f_tel" inputmode="tel" value="' + e(form.telefon) + '">' +
+        '<label>Şikayet / Talep</label><textarea id="f_sik" placeholder="Müşteri ne için geldi?">' + e(form.sikayet) + '</textarea>' +
+        '<p class="not">Ruhsattan okunan bilgiler yanlış olabilir; kaydetmeden önce kontrol edin. Şase ve motor no okunduysa ana bilgisayarda da görünür.</p>' +
+        '<div class="hata" id="ys_hata"></div>' +
+        '<div class="sheet-btns"><button class="k" id="ys_geri">Geri</button><button class="o" id="ys_ac">Servisi Aç</button></div>';
+      var fin = ic.querySelector('#ys_fin');
+      ic.querySelector('#ys_foto').onclick = function () { fin.click(); };
+      ic.querySelector('#ys_geri').onclick = function () { toplaYeni(); adim = 'ara'; ciz(); };
+      ic.querySelector('#ys_vaz') && (ic.querySelector('#ys_vaz').onclick = kapat);
+      fin.onchange = function (ev) { var file = (ev.target.files || [])[0]; ev.target.value = ''; if (file) ruhsatOku(file); };
+      ic.querySelector('#ys_ac').onclick = function () {
+        toplaYeni();
+        var plOk = form.plaka.replace(/[^0-9A-Za-z]/g, '');
+        if (plOk.length < 4) { ic.querySelector('#ys_hata').textContent = 'Geçerli bir plaka girin.'; return; }
+        var btn = ic.querySelector('#ys_ac'); btn.disabled = true; ic.querySelector('#ys_hata').textContent = 'Açılıyor…';
+        rpc('tablet_servis_ac_yeni', {
+          p_token: TOKEN, p_plaka: form.plaka, p_marka: form.marka || null, p_model: form.model || null,
+          p_yil: parseInt(String(form.yil).replace(/[^0-9]/g, ''), 10) || 0, p_vin: form.vin || null, p_motor: form.motor || null,
+          p_renk: form.renk || null, p_yakit: form.yakit || null, p_musteri_ad: form.musteri || null,
+          p_telefon: form.telefon || null, p_sikayet: form.sikayet || null, p_km: parseInt(String(form.km).replace(/[^0-9]/g, ''), 10) || 0
+        }).then(function (r) {
+          if (r === null) { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); rtKapat(); kapat(); return baglan('Bu tabletin erişimi kapatıldı. Yeni kodla eşleştirin.'); }
+          if (!r.id) throw 0;
+          kapat(); detay(r.id);
+        }).catch(function () { btn.disabled = false; ic.querySelector('#ys_hata').textContent = 'Servis açılamadı. Plakayı kontrol edip tekrar deneyin.'; });
+      };
+    }
+    // Ruhsat fotoğrafını OCR ile oku, formu doldur (ocr.mjs tembel yüklenir)
+    function ruhsatOku(file) {
+      toplaYeni();
+      var durum = ic.querySelector('#ys_durum');
+      durum.innerHTML = '<div class="ys-oku"><span class="yuk"></span><span id="ys_oku_m">Hazırlanıyor…</span></div>';
+      import('./ocr.mjs').then(function (mod) {
+        return mod.ocrRuhsat(file, function (msg) { var mEl = ic.querySelector('#ys_oku_m'); if (mEl) mEl.textContent = msg; });
+      }).then(function (f) {
+        if (f.plate) form.plaka = f.plate;
+        if (f.brand) form.marka = f.brand;
+        if (f.model) form.model = f.model;
+        if (f.model_year) form.yil = String(f.model_year);
+        if (f.vin) form.vin = f.vin;
+        if (f.engine_no) form.motor = f.engine_no;
+        if (f.color) form.renk = f.color;
+        if (f.fuel) form.yakit = f.fuel;
+        if (f.owner_name) form.musteri = f.owner_name;
+        var bulundu = ['plate', 'brand', 'model', 'model_year'].filter(function (k) { return f[k]; }).length;
+        yeniCiz();
+        var d2 = ic.querySelector('#ys_durum');
+        if (d2) d2.innerHTML = bulundu
+          ? '<div class="ys-oku" style="background:#dcfce7;border-color:#bbf7d0;color:#15803d">Ruhsattan dolduruldu ✓ — lütfen kontrol edin.</div>'
+          : '<div class="ys-oku">Ruhsat net okunamadı. Bilgileri elle girin ya da daha net bir fotoğraf çekin.</div>';
+      }).catch(function () {
+        var d2 = ic.querySelector('#ys_durum');
+        if (d2) d2.innerHTML = '<div class="ys-oku">Okunamadı. İnterneti kontrol edip tekrar deneyin ya da elle girin.</div>';
+      });
+    }
+
+    function ciz() { if (adim === 'ara') araCiz(); else if (adim === 'mevcut') mevcutCiz(); else yeniCiz(); }
+    ciz();
   }
 
   // --- Detay ---
