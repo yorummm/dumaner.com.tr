@@ -227,11 +227,40 @@ footer a{color:inherit}
 
   if (!KEY) return durum('Bağlantı tanımlı değil', 'Bu tablet bağlantısı tanımlı bir servise ait değil. Ana bilgisayardaki karekodu yeniden okutun.');
 
+  // --- Anlık güncelleme (Supabase Realtime, public broadcast) ---
+  // Sunucu bir değişiklikte hesaba özel kanala (hash) yayın yapar; burada o yayını dinleyip
+  // açık ekranı sessizce tazeleriz. Yayın yalnız "değişti" sinyalidir; veri yine token'lı
+  // fonksiyonlardan çekilir. Kütüphane yüklenemezse 15 sn'lik yoklama yürümeye devam eder.
+  var VIEW = null, rtClient = null, rtCh = null, rtZaman = null, rtKanal = null;
+  function rtKapat() { if (rtCh && rtClient) { try { rtClient.removeChannel(rtCh); } catch (x) {} } rtCh = null; }
+  function rtYenile(servis) {
+    if (document.querySelector('.sheet') || !VIEW) return;         // açık sheet (düzenleme) varken dokunma
+    if (VIEW.tip === 'detay') { if (servis && servis !== VIEW.id) return; }
+    else if (VIEW.ara) return;                                      // arama sonucunu kendiliğinden tazeleme
+    if (rtZaman) return;                                            // kısa süre topla (debounce)
+    rtZaman = setTimeout(function () {
+      rtZaman = null;
+      if (document.querySelector('.sheet') || !VIEW) return;
+      if (VIEW.tip === 'detay') sessizDetay(VIEW.id); else if (!VIEW.ara) liste(VIEW.ara);
+    }, 500);
+  }
+  function rtBagla(kanal) {
+    if (rtClient || !kanal || !URL0) return;
+    rtKanal = kanal;
+    import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').then(function (mod) {
+      try {
+        rtClient = mod.createClient(URL0, KEY, { realtime: { params: { eventsPerSecond: 3 } } });
+        rtCh = rtClient.channel(kanal);
+        rtCh.on('broadcast', { event: '*' }, function (msg) { rtYenile(msg && msg.payload && msg.payload.servis); }).subscribe();
+      } catch (x) {}
+    }).catch(function () {});
+  }
+
   TOKEN = localStorage.getItem('osp_tablet_token_' + REF);
   if (TOKEN) {
     rpc('tablet_oturum', { p_token: TOKEN }).then(function (b) {
-      if (b && b.gecerli) { FIRMA = b.firma || ''; LIFT = localStorage.getItem('osp_tablet_ad_' + REF) || ''; liste(); }
-      else { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); baglan(); }
+      if (b && b.gecerli) { FIRMA = b.firma || ''; LIFT = localStorage.getItem('osp_tablet_ad_' + REF) || ''; rtBagla(b.kanal); liste(); }
+      else { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); rtKapat(); baglan(); }
     }).catch(function () { durum('Bağlantı kurulamadı', 'İnterneti kontrol edip sayfayı yenileyin.'); });
   } else {
     baglan();
@@ -256,6 +285,7 @@ footer a{color:inherit}
         localStorage.setItem('osp_tablet_ref', REF);
         localStorage.setItem('osp_tablet_ad_' + REF, LIFT);
         if (location.hash) { try { history.replaceState(null, '', location.pathname); } catch (x) {} }
+        rtBagla(b.kanal);
         liste();
       }).catch(function () { document.getElementById('bgl').disabled = false; document.getElementById('hata').textContent = 'Bağlantı kurulamadı. İnterneti kontrol edin.'; });
     }
@@ -281,12 +311,13 @@ footer a{color:inherit}
   // --- Liste ---
   var pollTimer = null;
   function liste(ara) {
+    VIEW = { tip: 'liste', ara: ara || null };
     if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
     var yukleniyor = app.querySelector('.liste') == null;
     if (yukleniyor) app.innerHTML = ust(true) + '<div class="wrap"><div class="ara"><input id="q" placeholder="Plaka, müşteri ya da fiş no ara" value="' + e(ara || '') + '"><button id="arabtn">Ara</button></div><div class="sekme" id="sekme"></div><div class="liste" id="liste"><div class="bos"><div class="yuk"></div>Yükleniyor…</div></div></div>';
     baglaUst(ara);
     rpc('tablet_servisler', { p_token: TOKEN, p_ara: ara || null }).then(function (b) {
-      if (b === null) { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); return baglan('Bu tabletin erişimi kapatıldı ya da süresi doldu. Yeni kodla eşleştirin.'); }
+      if (b === null) { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); rtKapat(); return baglan('Bu tabletin erişimi kapatıldı ya da süresi doldu. Yeni kodla eşleştirin.'); }
       FIRMA = b.firma || FIRMA;
       cizListe(b.servisler || [], ara);
       if (!ara) pollTimer = setTimeout(function () { liste(); }, 15000); // açık işleri 15 sn'de bir tazele
@@ -324,14 +355,27 @@ footer a{color:inherit}
   // --- Detay ---
   var FOTOLAR = [];
   function detay(id) {
+    VIEW = { tip: 'detay', id: id };
     if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
     app.innerHTML = ust(false) + '<div class="wrap"><button class="geri" id="geri"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M15 18l-6-6 6-6"/></svg>Listeye dön</button><div class="bos"><div class="yuk"></div>Yükleniyor…</div></div>';
     document.getElementById('geri').onclick = function () { liste(); };
     rpc('tablet_servis', { p_token: TOKEN, p_id: id }).then(function (d) {
-      if (d === null) { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); return baglan('Bu tabletin erişimi kapatıldı. Yeni kodla eşleştirin.'); }
+      if (d === null) { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); rtKapat(); return baglan('Bu tabletin erişimi kapatıldı. Yeni kodla eşleştirin.'); }
       if (!d || !d.id) return cizDetayHata();
       cizDetay(d);
     }).catch(function () { cizDetayHata(); });
+  }
+  // Realtime yayını geldiğinde detayı spinner göstermeden, kaydırma konumunu koruyarak tazele.
+  function sessizDetay(id) {
+    rpc('tablet_servis', { p_token: TOKEN, p_id: id }).then(function (d) {
+      if (d === null) { TOKEN = null; localStorage.removeItem('osp_tablet_token_' + REF); rtKapat(); return baglan('Bu tabletin erişimi kapatıldı. Yeni kodla eşleştirin.'); }
+      if (!d || !d.id) return;
+      if (!VIEW || VIEW.tip !== 'detay' || VIEW.id !== id) return;   // kullanıcı başka ekrana geçmiş
+      if (document.querySelector('.sheet')) return;                   // açık sheet varken dokunma
+      var y = window.scrollY;
+      cizDetay(d);
+      try { window.scrollTo(0, y); } catch (x) {}
+    }).catch(function () {});
   }
   function cizDetayHata() {
     var w = app.querySelector('.wrap');
