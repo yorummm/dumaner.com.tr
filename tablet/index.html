@@ -41,6 +41,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-ap
 .liste{display:grid;gap:10px}
 .kart{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;display:flex;gap:12px;align-items:center;text-align:left;width:100%;font:inherit;color:inherit}
 .kart:active{background:#eef1f5}
+.kart.ara-arac{border:1px dashed var(--acc);background:transparent}
+.kart.ara-arac b{color:var(--acc)}
 .kart .s{flex:1;min-width:0}
 .kart .plaka{display:inline-flex;align-items:stretch;border:2px solid #111;border-radius:5px;overflow:hidden;font:700 14px/1 ui-monospace,Menlo,Consolas,monospace;margin-bottom:6px}
 .kart .plaka i{background:#1d4ed8;color:#fff;font:700 8px/1 system-ui;font-style:normal;padding:0 4px;display:flex;align-items:flex-end;padding-bottom:3px}
@@ -339,7 +341,7 @@ footer a{color:inherit}
 
   function baglaUst(ara) {
     var q = document.getElementById('q'), ab = document.getElementById('arabtn'), yn = document.getElementById('yenile');
-    var ys = document.getElementById('yeniServis'); if (ys) ys.onclick = yeniServisAc;
+    var ys = document.getElementById('yeniServis'); if (ys) ys.onclick = function () { yeniServisAc(); };
     if (yn) yn.onclick = function () { liste(ara || null); };
     function git() { var v = (q.value || '').trim(); liste(v || null); }
     if (ab) ab.onclick = git;
@@ -349,9 +351,10 @@ footer a{color:inherit}
   function cizListe(sv, ara) {
     document.getElementById('sekme').textContent = ara ? ('“' + ara + '” için ' + sv.length + ' sonuç') : (sv.length + ' açık iş');
     var l = document.getElementById('liste');
-    if (!sv.length) { l.innerHTML = '<div class="bos">' + (ara ? 'Eşleşen servis bulunamadı.' : 'Şu an açık iş yok.') + '</div>'; return; }
     l.innerHTML = '';
-    sv.forEach(function (s) {
+    if (!sv.length) {
+      l.innerHTML = '<div class="bos">' + (ara ? 'Bu aramayla eşleşen açık iş yok.' : 'Şu an açık iş yok.') + '</div>';
+    } else sv.forEach(function (s) {
       var arac = [s.marka, s.model].filter(Boolean).join(' ') || 'Araç';
       var b = document.createElement('button');
       b.className = 'kart';
@@ -362,17 +365,28 @@ footer a{color:inherit}
       b.onclick = function () { detay(s.id); };
       l.appendChild(b);
     });
+    // Ana arama yalnız AÇIK İŞLERİ gösterir. Aranan plaka henüz serviste değilse (ör. PC'de kayıtlı araç)
+    // buradan kayıtlı araç aramasına / yeni servise geç.
+    if (ara) {
+      var cta = document.createElement('button');
+      cta.className = 'kart ara-arac';
+      cta.innerHTML = '<div class="s"><b>“' + e(ara) + '” ile kayıtlı araç ara / yeni servis aç</b>' +
+        '<small>Ana bilgisayarda girdiğiniz aracı bulup servis açabilirsiniz</small></div>' +
+        '<div class="r"><span class="ok">›</span></div>';
+      cta.onclick = function () { yeniServisAc(ara); };
+      l.appendChild(cta);
+    }
   }
 
   // --- Yeni servis aç (tabletten) ---
   // Plakayla kayıtlı araç aranır: açık servisi varsa ona gidilir, yoksa o araca servis açılır.
   // "Yeni araç ekle" ile elle ya da ruhsat fotoğrafı (OCR) ile araç bilgileri girilip servis açılır.
-  function yeniServisAc() {
+  function yeniServisAc(ilkPlaka) {
     var bg = sheet('<div id="ys_ic"></div>');
     var ic = bg.querySelector('#ys_ic');
     var adim = 'ara';            // 'ara' | 'mevcut' | 'yeni'
     var secArac = null;          // 'mevcut' adımında seçili (açık servisi olmayan) araç
-    var form = { plaka: '', marka: '', model: '', yil: '', vin: '', motor: '', renk: '', yakit: '', musteri: '', telefon: '', km: '', sikayet: '' };
+    var form = { plaka: (typeof ilkPlaka === 'string' ? ilkPlaka : ''), marka: '', model: '', yil: '', vin: '', motor: '', renk: '', yakit: '', musteri: '', telefon: '', km: '', sikayet: '' };
     var aramaZaman = null;
     var CAM = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>';
     function kapat() { bg.remove(); }
