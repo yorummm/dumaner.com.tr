@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { aracPage } from './arac.mjs';
 import { fotoPage } from './foto.mjs';
 import { tabletPage } from './tablet.mjs';
+import { patronPage } from './patron.mjs';
 import { aileFinansPrivacy, aileFinansSupport } from './aile-finans.mjs';
 
 const src = dirname(fileURLToPath(import.meta.url));
@@ -610,6 +611,10 @@ write('tablet/index.html', tabletPage(ARAC_PROJELER));
 // Tabletin ruhsat-OCR modülü (yalnız "Yeni Servis → Ruhsat Fotoğrafı"nda tembel yüklenir)
 mkdirSync(join(root, 'tablet'), { recursive: true });
 copyFileSync(join(src, 'tablet-ocr.mjs'), join(root, 'tablet', 'ocr.mjs'));
+// Patron (işletme sahibi) uygulaması: kabuk + ayrı istemci modülü
+write('patron/index.html', patronPage(ARAC_PROJELER));
+mkdirSync(join(root, 'patron'), { recursive: true });
+copyFileSync(join(src, 'patron-app.js'), join(root, 'patron', 'app.js'));
 write('unsiyet/terms.html', termsPage());
 write('unsiyet/tiktok-callback.html', tiktokCallback());
 write('en/index.html', home('en'));
