@@ -12,6 +12,7 @@ import { aracPage } from './arac.mjs';
 import { fotoPage } from './foto.mjs';
 import { tabletPage } from './tablet.mjs';
 import { patronPage } from './patron.mjs';
+import { baskiDunyasiPage, BD_ICON } from './baskidunyasi.mjs';
 import { aileFinansPrivacy, aileFinansSupport } from './aile-finans.mjs';
 
 const src = dirname(fileURLToPath(import.meta.url));
@@ -615,6 +616,13 @@ copyFileSync(join(src, 'tablet-ocr.mjs'), join(root, 'tablet', 'ocr.mjs'));
 write('patron/index.html', patronPage(ARAC_PROJELER));
 mkdirSync(join(root, 'patron'), { recursive: true });
 copyFileSync(join(src, 'patron-app.js'), join(root, 'patron', 'app.js'));
+// Baskı Dünyası patron uygulaması (OTO SERVİS PRO'dan ayrı sayfa; aynı Supabase projesi, ayrı hesap, bd_ tabloları)
+{
+  const ref = Object.keys(ARAC_PROJELER)[0];
+  write('baskidunyasi/index.html', baskiDunyasiPage({ url: `https://${ref}.supabase.co`, key: ARAC_PROJELER[ref] }));
+  copyFileSync(join(src, 'baskidunyasi-app.js'), join(root, 'baskidunyasi', 'app.js'));
+  writeFileSync(join(root, 'baskidunyasi', 'icon.svg'), BD_ICON);
+}
 write('unsiyet/terms.html', termsPage());
 write('unsiyet/tiktok-callback.html', tiktokCallback());
 write('en/index.html', home('en'));
