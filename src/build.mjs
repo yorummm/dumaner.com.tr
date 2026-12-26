@@ -601,6 +601,16 @@ write(
   'index.html',
   readFileSync(join(src, 'home.html'), 'utf8').replaceAll('{{OSP_DOWNLOAD}}', OSP_DOWNLOAD).replaceAll('{{EMAIL}}', EMAIL),
 );
+// Arama motorları: robots.txt ve sitemap.xml (yalnız herkese açık tanıtım ve politika sayfaları)
+const SITEMAP = ['/', '/unsiyet/', '/en/', '/oto-servis-pro/', '/aile-finans/', '/aile-finans/privacy.html',
+  '/unsiyet/support.html', '/unsiyet/privacy.html', '/unsiyet/terms.html', '/unsiyet/delete-data.html'];
+write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+write(
+  'sitemap.xml',
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${SITEMAP.map(
+    (u) => `  <url><loc>${SITE}${u}</loc>${u === '/' ? '<priority>1.0</priority>' : ''}</url>`,
+  ).join('\n')}\n</urlset>\n`,
+);
 // Ünsiyet'in Türkçe tanıtım sayfası
 write('unsiyet/index.html', home('tr'));
 write('oto-servis-pro/index.html', otoServisPage());
